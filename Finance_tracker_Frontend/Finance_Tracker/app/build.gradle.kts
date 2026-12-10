@@ -10,14 +10,14 @@ plugins {
     alias(libs.plugins.google.services)
 }
 
-// Release builds use the deployed backend (Render). Debug builds use it too, unless local.properties
+// Release builds use the deployed backend (Vercel). Debug builds use it too, unless local.properties
 // (gitignored, so a Codespace address is never committed) points them elsewhere, e.g.
 // financeTracker.baseUrl=https://<codespace>-8080.app.github.dev/
 val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
-val productionBaseUrl = "https://quantro-api-exp3.onrender.com/"
+val productionBaseUrl = "https://quantro-api.vercel.app/"
 val debugBaseUrl = (localProperties.getProperty("financeTracker.baseUrl") ?: productionBaseUrl)
     .trim()
     .let { if (it.endsWith("/")) it else "$it/" } // Retrofit requires a trailing slash

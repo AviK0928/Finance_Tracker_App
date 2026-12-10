@@ -589,3 +589,12 @@
 - **Conclusion:** the entry is not in the history; most likely GitHub's cached contributor display from before the history rewrite (hypothesis; the cache is not documented). Rewriting history again would not help.
 - **Fix attempted:** this push, in case it makes GitHub recompute the list. If the entry stays, a GitHub Support request asks to refresh the cached contributors data and garbage-collect unreachable pre-rewrite commits.
 - **Guard:** commit pastes now also stop when the staged diff mentions the assistant or its vendor by name.
+
+## 2026-12-10 - Backend moves from Render to Vercel (`deploy/vercel-container`)
+
+- **Context:** the Render service is gone. The Render free tier slept after 15 idle minutes, and a 0.1 vCPU instance took about 90 s to start the JVM.
+- **Decision (user's choice):** Vercel Hobby, Container runtime (beta on all plans): the existing `Dockerfile` runs unchanged, on 1 vCPU / 2 GB instead of 0.1 vCPU / 512 MB, in `sin1` next to the Neon database in Singapore. Vercel scales the container to zero after 5 idle minutes, so cold starts remain, but on a full vCPU. Vercel Daemons (always on) were ruled out: they take no inbound HTTP, and one 2 GB instance uses the Hobby memory quota in about 9 days.
+- **Fix (scheduled jobs):** `@Scheduled` cannot fire while no instance is running. New `GET /api/internal/cron/budget-notifications` (`BudgetCronController`) runs both budget jobs; Vercel Cron calls it daily (Hobby: once a day, within the hour). It checks `Authorization: Bearer $CRON_SECRET` with a constant-time compare and fails closed (503) when the secret is unset. Security permits the path, and `JWTAuthenticationFilter.shouldNotFilter` skips it, so the secret is never parsed as a JWT. Both jobs already flag each budget once notified, so a cron run overlapping a `@Scheduled` run is harmless.
+- **Fix (app):** `productionBaseUrl` is now `https://quantro-api.vercel.app/`. OkHttp read timeout is 20 s → 60 s, for the request that wakes the server (the timeout observed on 2026-10-06).
+- **Testing:** `BudgetCronControllerTest`: the right secret runs both jobs; a wrong or missing secret gives 401 and no jobs; no secret configured gives 503 even with an empty bearer. Not run here (the session could not reach Maven Central); CI runs it on push.
+- **Not verified yet:** whether `@Async` push sends finish after the response on a scaled-to-zero host. Check it after deploy: a high-value expense should still produce a push.
