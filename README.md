@@ -114,7 +114,7 @@ set -a; source .env; set +a
 
 The API runs on [Vercel](https://vercel.com) (Hobby plan, [Container runtime](https://vercel.com/docs/functions/runtimes/container), built from `Finance_tracker_Backend/Finance_Tracker/Dockerfile`, region `sin1`) with a [Neon](https://neon.tech) Postgres 16 database in Singapore, and redeploys on every push to `main`. Release builds of the app (and debug builds without a `local.properties` override) use it.
 
-- API: `https://quantro-api.vercel.app` (smoke test: `/api/test`; Swagger UI: `/swagger-ui.html`)
+- API: `https://quantro-api-chi.vercel.app` (smoke test: `/api/test`; Swagger UI: `/swagger-ui.html`)
 - Vercel project: root directory `Finance_tracker_Backend/Finance_Tracker`, framework preset Container. `vercel.json` there pins the region and declares the daily cron.
 - Environment: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `CRON_SECRET`, and `PORT=8080` (Vercel routes to port 80 unless `PORT` is set, and the image runs as a non-root user).
 
