@@ -112,16 +112,17 @@ set -a; source .env; set +a
 
 ## Deployment
 
-The API runs on [Render](https://render.com) (free web service, built from `Finance_tracker_Backend/Finance_Tracker/Dockerfile`) with a [Neon](https://neon.tech) Postgres 16 database, and redeploys on every push to `main`. Release builds of the app (and debug builds without a `local.properties` override) use it.
+The API runs on [Vercel](https://vercel.com) (Hobby plan, [Container runtime](https://vercel.com/docs/functions/runtimes/container), built from `Finance_tracker_Backend/Finance_Tracker/Dockerfile`, region `sin1`) with a [Neon](https://neon.tech) Postgres 16 database in Singapore, and redeploys on every push to `main`. Release builds of the app (and debug builds without a `local.properties` override) use it.
 
-- API: `https://quantro-api-exp3.onrender.com` (smoke test: `/api/test`; Swagger UI: `/swagger-ui.html`)
-- Configuration is set in Render's environment: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `FIREBASE_SERVICE_ACCOUNT_JSON`. Render sets `PORT`; the server reads it.
+- API: `https://quantro-api.vercel.app` (smoke test: `/api/test`; Swagger UI: `/swagger-ui.html`)
+- Vercel project: root directory `Finance_tracker_Backend/Finance_Tracker`, framework preset Container. `vercel.json` there pins the region and declares the daily cron.
+- Environment: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `CRON_SECRET`, and `PORT=8080` (Vercel routes to port 80 unless `PORT` is set, and the image runs as a non-root user).
 
-Free-tier limits:
+Free-tier behaviour:
 
-- After 15 minutes without traffic the service sleeps; the next request waits for a cold start (about 1.5 minutes).
-- The scheduled budget-expiry notifications do not run while it sleeps.
-- Outgoing SMTP is blocked on free services, so password-reset emails are not sent from the deployed backend.
+- After 5 minutes without traffic the container scales to zero; the next request waits for the JVM to start. The app's read timeout (60 s) covers it.
+- The in-process `@Scheduled` budget jobs only run while an instance is up, so Vercel Cron calls `GET /api/internal/cron/budget-notifications` once a day (Hobby runs it somewhere between 03:30 and 04:29 UTC), authenticated with `Authorization: Bearer $CRON_SECRET`. The jobs flag each budget once notified, so an overlap with a `@Scheduled` run sends nothing twice.
+- Password-reset emails need `MAIL_USERNAME`/`MAIL_PASSWORD`; without them the reset request is accepted but no email is sent.
 
 ## Configuration
 
@@ -135,4 +136,6 @@ All secrets and environment-specific values come from environment variables (see
 | `JWT_SECRET` | **yes** | Base64 HMAC key (at least 32 bytes) for signing JWTs |
 | `MAIL_USERNAME` / `MAIL_PASSWORD` | no | SMTP credentials for password-reset emails |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | no | Firebase service account key; empty means push notifications are off |
+| `CRON_SECRET` | on Vercel | Shared secret for the daily cron endpoint; empty means that endpoint answers 503 |
+| `PORT` | on Vercel | Set to `8080`; Render and local runs set or default it themselves |
 | `GOOGLE_SERVICES_JSON` | Android build only | Firebase Android config, written to `app/google-services.json` by the dev container and by CI |
