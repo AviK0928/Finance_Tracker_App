@@ -17,7 +17,7 @@ val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
-val productionBaseUrl = "https://quantro-api.vercel.app/"
+val productionBaseUrl = "https://quantro-api-chi.vercel.app/"
 val debugBaseUrl = (localProperties.getProperty("financeTracker.baseUrl") ?: productionBaseUrl)
     .trim()
     .let { if (it.endsWith("/")) it else "$it/" } // Retrofit requires a trailing slash
